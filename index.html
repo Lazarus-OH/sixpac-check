@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>6PAC CHECK</title>
+
+<!-- PWA -->
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="6PAC">
+<link rel="apple-touch-icon" href="./icon-192.png">
+
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+JP:wght@300;400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --dark: #111;
+    --panel: #181818;
+    --border: #2a2a2a;
+    --accent: #e8ff00;
+    --accent2: #ff4d00;
+    --blue: #00d4ff;
+    --green: #00ff88;
+    --text: #e8e8e0;
+    --muted: #666;
+    --white: #f5f5f0;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body {
+    background:var(--black);
+    color:var(--text);
+    font-family:'Noto Sans JP',sans-serif;
+    font-weight:300;
+    overscroll-behavior:none;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  /* HEADER */
+  .header {
+    background:var(--dark);
+    border-bottom:1px solid var(--border);
+    padding:14px 16px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    position:sticky;
+    top:0;
+    z-index:100;
+  }
+  .header-left h1 { font-family:'Bebas Neue',sans-serif; font-size:26px; letter-spacing:2px; color:var(--white); }
+  .header-left h1 span { color:var(--accent); }
+  .date-nav { display:flex; align-items:center; gap:10px; }
+  .date-btn {
+    background:var(--panel);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:7px 14px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    cursor:pointer;
+    border-radius:4px;
+    transition:all .15s;
+    touch-action:manipulation;
+  }
+  .date-btn:active { background:var(--accent); color:var(--black); border-color:var(--accent); }
+  .current-date { font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--accent); min-width:95px; text-align:center; }
+
+  /* TABS */
+  .tabs { display:flex; background:var(--dark); border-bottom:1px solid var(--border); }
+  .tab-btn {
+    flex:1;
+    padding:14px 8px;
+    font-family:'Bebas Neue',sans-serif;
+    font-size:15px;
+    letter-spacing:1px;
+    cursor:pointer;
+    border:none;
+    background:transparent;
+    color:var(--muted);
+    border-bottom:3px solid transparent;
+    transition:all .2s;
+    touch-action:manipulation;
+  }
+  .tab-btn.active { color:var(--accent); border-bottom-color:var(--accent); }
+  .tab-btn:active { color:var(--white); }
+
+  .section { display:none; }
+  .section.active { display:block; }
+  .container { max-width:640px; margin:0 auto; padding:20px 16px; }
+
+  /* PROGRESS RING */
+  .progress-area {
+    display:flex;
+    align-items:center;
+    gap:20px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:18px 20px;
+    margin-bottom:20px;
+  }
+  .ring-wrap { position:relative; width:76px; height:76px; flex-shrink:0; }
+  .ring-svg { transform:rotate(-90deg); }
+  .ring-bg { fill:none; stroke:#222; stroke-width:8; }
+  .ring-fill { fill:none; stroke:var(--accent); stroke-width:8; stroke-linecap:round; transition:stroke-dashoffset .4s ease; }
+  .ring-num { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-family:'Bebas Neue',sans-serif; font-size:20px; color:var(--white); }
+  .progress-info { flex:1; }
+  .progress-title { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:1px; color:var(--white); margin-bottom:4px; }
+  .progress-sub { font-size:11px; color:var(--muted); font-family:'JetBrains Mono',monospace; }
+  .streak-badge { font-family:'Bebas Neue',sans-serif; font-size:13px; padding:4px 10px; border:1px solid var(--accent); color:var(--accent); border-radius:4px; letter-spacing:1px; white-space:nowrap; }
+
+  /* BANNER */
+  .train-banner { background:#111a00; border:1px solid #3a5000; border-left:4px solid var(--accent); border-radius:8px; padding:14px 18px; margin-bottom:18px; }
+  .train-banner-title { font-family:'Bebas Neue',sans-serif; font-size:18px; color:var(--accent); letter-spacing:1px; margin-bottom:2px; }
+  .train-banner-sub { font-size:11px; color:#7aaa00; font-family:'JetBrains Mono',monospace; }
+  .rest-banner { background:#111; border:1px solid var(--border); border-left:4px solid var(--blue); border-radius:8px; padding:14px 18px; margin-bottom:18px; font-size:12px; color:var(--blue); font-family:'JetBrains Mono',monospace; }
+
+  /* CHECK GROUPS */
+  .check-group { margin-bottom:18px; }
+  .group-header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .group-label { font-family:'Bebas Neue',sans-serif; font-size:17px; letter-spacing:1px; }
+  .group-label.yellow { color:var(--accent); }
+  .group-label.red { color:var(--accent2); }
+  .group-label.blue { color:var(--blue); }
+  .group-count { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--muted); }
+
+  .check-item {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:13px 14px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:8px;
+    margin-bottom:8px;
+    cursor:pointer;
+    transition:all .15s;
+    touch-action:manipulation;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+  .check-item:active { transform:scale(0.98); }
+  .check-item.checked { border-color:var(--accent); background:#111a00; }
+  .check-item.checked.red-item { border-color:var(--accent2); background:#1a0800; }
+  .check-item.checked.blue-item { border-color:var(--blue); background:#001a20; }
+  .check-box {
+    width:24px; height:24px;
+    border:2px solid var(--border);
+    border-radius:5px;
+    flex-shrink:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:all .15s;
+  }
+  .check-item.checked .check-box { background:var(--accent); border-color:var(--accent); }
+  .check-item.checked.red-item .check-box { background:var(--accent2); border-color:var(--accent2); }
+  .check-item.checked.blue-item .check-box { background:var(--blue); border-color:var(--blue); }
+  .check-mark { font-size:14px; color:var(--black); font-weight:700; opacity:0; transition:opacity .1s; }
+  .check-item.checked .check-mark { opacity:1; }
+  .check-text { flex:1; font-size:13px; line-height:1.5; }
+  .check-item.checked .check-text { color:var(--muted); text-decoration:line-through; text-decoration-color:#444; }
+  .check-tag { font-family:'JetBrains Mono',monospace; font-size:9px; padding:2px 6px; border-radius:3px; flex-shrink:0; }
+  .tag-food { background:#1a3a00; color:#7dff00; }
+  .tag-train { background:#1a1a00; color:#e8ff00; }
+  .tag-cardio { background:#3a1000; color:#ff7a00; }
+  .tag-body { background:#001a3a; color:#00aaff; }
+  .check-item.optional { opacity:.7; }
+  .check-item.optional.checked { opacity:1; }
+
+  /* HISTORY */
+  .stats-cards { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:20px; }
+  .stat-card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:14px; }
+  .stat-card-val { font-family:'Bebas Neue',sans-serif; font-size:34px; color:var(--accent); line-height:1; }
+  .stat-card-label { font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--muted); margin-top:4px; letter-spacing:1px; }
+
+  .history-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; margin-bottom:12px; }
+  .history-day {
+    aspect-ratio:1;
+    border-radius:6px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    border:1px solid var(--border);
+  }
+  .history-day .hd-date { font-size:9px; color:var(--muted); margin-bottom:1px; font-family:'JetBrains Mono',monospace; }
+  .history-day .hd-pct { font-family:'Bebas Neue',sans-serif; font-size:14px; }
+  .history-day .hd-dow { font-size:8px; color:var(--muted); font-family:'JetBrains Mono',monospace; }
+  .history-day.perfect { background:#0f1f00; border-color:#3a6000; }
+  .history-day.perfect .hd-pct { color:var(--accent); }
+  .history-day.good { background:#0f150a; border-color:#2a3a00; }
+  .history-day.good .hd-pct { color:#aacc00; }
+  .history-day.partial { background:#1a1000; border-color:#3a2000; }
+  .history-day.partial .hd-pct { color:var(--accent2); }
+  .history-day.empty .hd-pct { color:#333; }
+  .history-day.today-marker { border-color:var(--accent) !important; border-width:2px; }
+
+  .legend { display:flex; gap:14px; font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--muted); flex-wrap:wrap; }
+
+  /* REMINDER */
+  .reminder-section { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:18px; margin-bottom:16px; }
+  .reminder-title { font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:1px; color:var(--white); margin-bottom:14px; }
+  .reminder-item { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--border); gap:12px; }
+  .reminder-item:last-child { border-bottom:none; }
+  .reminder-label { font-size:13px; flex:1; }
+  .reminder-label span { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--muted); display:block; margin-top:2px; }
+  .reminder-time { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+  .time-input {
+    background:#111;
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:8px 10px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    border-radius:5px;
+    width:82px;
+    -webkit-appearance:none;
+  }
+  .toggle-btn { width:46px; height:26px; background:#222; border:1px solid var(--border); border-radius:13px; cursor:pointer; position:relative; transition:all .2s; flex-shrink:0; touch-action:manipulation; }
+  .toggle-btn.on { background:var(--accent); border-color:var(--accent); }
+  .toggle-thumb { position:absolute; top:4px; left:4px; width:16px; height:16px; background:#555; border-radius:50%; transition:all .2s; }
+  .toggle-btn.on .toggle-thumb { left:24px; background:var(--black); }
+  .notif-status { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--muted); margin-top:12px; padding:10px 14px; background:#111; border-radius:6px; line-height:1.6; }
+  .notif-btn {
+    background:var(--panel);
+    border:1px solid var(--accent);
+    color:var(--accent);
+    padding:12px 20px;
+    font-family:'Bebas Neue',sans-serif;
+    font-size:16px;
+    letter-spacing:2px;
+    cursor:pointer;
+    border-radius:6px;
+    margin-top:10px;
+    width:100%;
+    transition:all .15s;
+    touch-action:manipulation;
+  }
+  .notif-btn:active { background:var(--accent); color:var(--black); }
+
+  .install-hint {
+    background:#001a2e;
+    border:1px solid #003a5a;
+    border-radius:8px;
+    padding:16px;
+    margin-bottom:16px;
+    font-size:12px;
+    color:#88ccee;
+    line-height:1.9;
+  }
+  .install-hint strong { color:var(--blue); font-weight:700; }
+  .sec-label { font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:1px; color:var(--white); margin-bottom:12px; }
+
+  .note-text { font-size:11px; color:var(--muted); line-height:1.9; font-family:'JetBrains Mono',monospace; margin-top:12px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left"><h1>6PAC <span>CHECK</span></h1></div>
+  <div class="date-nav">
+    <button class="date-btn" onclick="changeDay(-1)">◀</button>
+    <div class="current-date" id="currentDateLabel"></div>
+    <button class="date-btn" onclick="changeDay(1)">▶</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('today',this)">TODAY</button>
+  <button class="tab-btn" onclick="showTab('history',this)">HISTORY</button>
+  <button class="tab-btn" onclick="showTab('reminder',this)">REMINDER</button>
+</div>
+
+<!-- TODAY -->
+<div id="today" class="section active">
+<div class="container">
+  <div class="progress-area">
+    <div class="ring-wrap">
+      <svg class="ring-svg" width="76" height="76" viewBox="0 0 76 76">
+        <circle class="ring-bg" cx="38" cy="38" r="30"/>
+        <circle class="ring-fill" id="ringFill" cx="38" cy="38" r="30" stroke-dasharray="188.5" stroke-dashoffset="188.5"/>
+      </svg>
+      <div class="ring-num" id="ringNum">0%</div>
+    </div>
+    <div class="progress-info">
+      <div class="progress-title" id="progressTitle">今日もやろう</div>
+      <div class="progress-sub" id="progressSub">チェックを始めよう</div>
+    </div>
+    <div class="streak-badge" id="streakBadge">🔥 0日</div>
+  </div>
+  <div id="dayBanner"></div>
+  <div id="checklistArea"></div>
+</div>
+</div>
+
+<!-- HISTORY -->
+<div id="history" class="section">
+<div class="container">
+  <div class="sec-label">28日間 HISTORY</div>
+  <div class="stats-cards">
+    <div class="stat-card"><div class="stat-card-val" id="statStreak">0</div><div class="stat-card-label">🔥 連続達成日数</div></div>
+    <div class="stat-card"><div class="stat-card-val" id="statBestStreak">0</div><div class="stat-card-label">⚡ 最長連続記録</div></div>
+    <div class="stat-card"><div class="stat-card-val" id="statTotalDays">0</div><div class="stat-card-label">✓ 達成日（70%以上）</div></div>
+    <div class="stat-card"><div class="stat-card-val" id="statAvgPct">0%</div><div class="stat-card-label">◎ 平均達成率</div></div>
+  </div>
+  <div class="history-grid" id="historyGrid"></div>
+  <div class="legend">
+    <span><span style="color:var(--accent)">■</span> 100%</span>
+    <span><span style="color:#aacc00">■</span> 70〜99%</span>
+    <span><span style="color:var(--accent2)">■</span> 1〜69%</span>
+    <span><span style="color:#333">■</span> 未記録</span>
+  </div>
+</div>
+</div>
+
+<!-- REMINDER -->
+<div id="reminder" class="section">
+<div class="container">
+
+  <div class="install-hint">
+    <strong>📱 アプリとして使うには</strong><br>
+    Safari（iPhone）→ 共有ボタン →「ホーム画面に追加」<br>
+    Chrome（Android）→ メニュー →「ホーム画面に追加」<br>
+    → アイコンからアプリのように起動できます
+  </div>
+
+  <div class="reminder-section">
+    <div class="reminder-title">⏰ リマインダー設定</div>
+
+    <div class="reminder-item">
+      <div class="reminder-label">朝食・プロテイン<span>毎朝の食事記録スタート</span></div>
+      <div class="reminder-time">
+        <input type="time" class="time-input" value="07:00" id="time-morning" onchange="saveReminders()">
+        <div class="toggle-btn" id="toggle-morning" onclick="toggleReminder('morning')"><div class="toggle-thumb"></div></div>
+      </div>
+    </div>
+
+    <div class="reminder-item">
+      <div class="reminder-label">昼食チェック<span>タンパク質・水分補給確認</span></div>
+      <div class="reminder-time">
+        <input type="time" class="time-input" value="12:00" id="time-lunch" onchange="saveReminders()">
+        <div class="toggle-btn" id="toggle-lunch" onclick="toggleReminder('lunch')"><div class="toggle-thumb"></div></div>
+      </div>
+    </div>
+
+    <div class="reminder-item">
+      <div class="reminder-label">トレ前補食（帰宅前）<span>おにぎり or バナナ</span></div>
+      <div class="reminder-time">
+        <input type="time" class="time-input" value="17:00" id="time-preworkout" onchange="saveReminders()">
+        <div class="toggle-btn" id="toggle-preworkout" onclick="toggleReminder('preworkout')"><div class="toggle-thumb"></div></div>
+      </div>
+    </div>
+
+    <div class="reminder-item">
+      <div class="reminder-label">筋トレ開始<span>帰ったらすぐ着替える</span></div>
+      <div class="reminder-time">
+        <input type="time" class="time-input" value="20:00" id="time-training" onchange="saveReminders()">
+        <div class="toggle-btn" id="toggle-training" onclick="toggleReminder('training')"><div class="toggle-thumb"></div></div>
+      </div>
+    </div>
+
+    <div class="reminder-item">
+      <div class="reminder-label">プロテイン（トレ後）<span>30分以内に飲む</span></div>
+      <div class="reminder-time">
+        <input type="time" class="time-input" value="21:00" id="time-protein" onchange="saveReminders()">
+        <div class="toggle-btn" id="toggle-protein" onclick="toggleReminder('protein')"><div class="toggle-thumb"></div></div>
+      </div>
+    </div>
+
+    <div class="reminder-item">
+      <div class="reminder-label">就寝前チェック<span>水2L・翌日弁当の準備</span></div>
+      <div class="reminder-time">
+        <input type="time" class="time-input" value="22:30" id="time-sleep" onchange="saveReminders()">
+        <div class="toggle-btn" id="toggle-sleep" onclick="toggleReminder('sleep')"><div class="toggle-thumb"></div></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="notif-status" id="notifStatus">通知の状態を確認中...</div>
+  <button class="notif-btn" id="notifBtn" onclick="requestNotification()">🔔 通知を許可してリマインダーを有効にする</button>
+  <div class="note-text">
+    ※ 通知はONにした項目のみ、設定時刻に届きます<br>
+    ※ ホーム画面に追加するとバックグラウンドでも動作します
+  </div>
+</div>
+</div>
+
+<script>
+const DAYS_JP = ['日','月','火','水','木','金','土'];
+const CIRCUMFERENCE = 188.5;
+let currentDateOffset = 0;
+
+function getChecklist(dow) {
+  const isTraining = [1,3,5].includes(dow);
+  const isCardio = dow === 6;
+
+  const food = [
+    { id:'f1', text:'朝食（タンパク質20g以上）', tag:'food', color:'yellow' },
+    { id:'f2', text:'昼食（タンパク質20g以上）', tag:'food', color:'yellow' },
+    { id:'f3', text:'夕食（タンパク質20g以上）', tag:'food', color:'yellow' },
+    { id:'f4', text:'水を2L以上飲んだ', tag:'food', color:'yellow' },
+    { id:'f5', text:`夜のご飯を${isTraining?'150g':'100g'}以内にした`, tag:'food', color:'yellow' },
+    { id:'f6', text:'食べる順番：野菜→肉魚→ご飯', tag:'food', color:'yellow' },
+  ];
+
+  let training = [];
+  if (isTraining) {
+    const names = {1:'PUSH（胸・肩・三頭）', 3:'PULL（背中・二頭）', 5:'LEGS+ABS（脚・腹筋）'};
+    training = [
+      { id:'t1', text:`筋トレ：${names[dow]}`, tag:'train', color:'yellow' },
+      { id:'t2', text:'トレ前補食を食べた', tag:'train', color:'yellow' },
+      { id:'t3', text:'トレ後30分以内にプロテイン', tag:'train', color:'yellow' },
+      { id:'t4', text:'HIIT実施（1種類10〜15分）', tag:'cardio', color:'red', optional:true },
+    ];
+  } else if (isCardio) {
+    training = [
+      { id:'t1', text:'ジョギング実施', tag:'cardio', color:'red' },
+      { id:'t2', text:'ウォームアップ・クールダウン各5分', tag:'cardio', color:'red' },
+    ];
+  } else {
+    training = [
+      { id:'t1', text:'ウォーキング30分 or ストレッチ', tag:'body', color:'blue', optional:true },
+    ];
+  }
+
+  const body = [
+    { id:'b1', text:'起床後に体重を測定・記録した', tag:'body', color:'blue' },
+    { id:'b2', text:'睡眠を7時間以上とれた', tag:'body', color:'blue' },
+    { id:'b3', text:'プロテインを飲んだ（1〜3回）', tag:'body', color:'blue' },
+  ];
+
+  return { food, training, body, isTraining, isCardio };
+}
+
+function getDateForOffset(offset) {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return d;
+}
+
+function getDateKey(offset = 0) {
+  return getDateForOffset(offset).toISOString().slice(0,10);
+}
+
+function getChecked(key) {
+  try { return JSON.parse(localStorage.getItem('sixpac_c_'+key)||'{}'); } catch(e) { return {}; }
+}
+function saveChecked(key, data) {
+  try { localStorage.setItem('sixpac_c_'+key, JSON.stringify(data)); } catch(e) {}
+}
+
+function calcPct(dow, checked) {
+  const {food, training, body} = getChecklist(dow);
+  const items = [...food,...training,...body].filter(x=>!x.optional);
+  if(!items.length) return 0;
+  return Math.round(items.filter(x=>checked[x.id]).length/items.length*100);
+}
+
+function calcStreak() {
+  let streak = 0;
+  for(let i = 0; i >= -60; i--) {
+    const d = getDateForOffset(i);
+    const pct = calcPct(d.getDay(), getChecked(d.toISOString().slice(0,10)));
+    if(pct >= 70) streak++;
+    else if(i < 0) break;
+  }
+  return streak;
+}
+
+function renderToday() {
+  const d = getDateForOffset(currentDateOffset);
+  const dow = d.getDay();
+  const key = d.toISOString().slice(0,10);
+  const mm = d.getMonth()+1, dd = d.getDate();
+  document.getElementById('currentDateLabel').textContent = `${mm}/${dd}(${DAYS_JP[dow]})`;
+
+  const {food, training, body, isTraining, isCardio} = getChecklist(dow);
+  const allItems = [...food,...training,...body];
+  const required = allItems.filter(x=>!x.optional);
+  const checked = getChecked(key);
+  const done = required.filter(x=>checked[x.id]).length;
+  const pct = required.length > 0 ? Math.round(done/required.length*100) : 0;
+
+  document.getElementById('ringFill').style.strokeDashoffset = CIRCUMFERENCE - CIRCUMFERENCE*pct/100;
+  document.getElementById('ringNum').textContent = pct+'%';
+
+  const titles = pct===0?['今日もやろう','チェックを始めよう']:pct<50?['進行中…',`${done}/${required.length} 完了`]:pct<100?['いい感じ！',`${done}/${required.length} 完了`]:['✦ 完璧！','全項目クリア'];
+  document.getElementById('progressTitle').textContent = titles[0];
+  document.getElementById('progressSub').textContent = pct>0&&pct<100?`${done} / ${required.length} 完了`:titles[1];
+
+  const streak = calcStreak();
+  document.getElementById('streakBadge').textContent = `🔥 ${streak}日連続`;
+
+  // Banner
+  const banner = document.getElementById('dayBanner');
+  if(isTraining) {
+    const n={1:'PUSH DAY',3:'PULL DAY',5:'LEGS+ABS DAY'}, s={1:'胸・肩・三頭筋',3:'背中・上腕二頭筋',5:'脚・腹筋全種目'};
+    banner.innerHTML=`<div class="train-banner"><div class="train-banner-title">⚡ TODAY: ${n[dow]}</div><div class="train-banner-sub">${s[dow]} ── 帰ったらすぐ着替える</div></div>`;
+  } else if(isCardio) {
+    banner.innerHTML=`<div class="train-banner" style="border-left-color:var(--accent2);background:#1a0800"><div class="train-banner-title" style="color:var(--accent2)">🏃 TODAY: JOGGING DAY</div><div class="train-banner-sub" style="color:#ff9a44">準備OK？</div></div>`;
+  } else {
+    banner.innerHTML=`<div class="rest-banner">💤 REST DAY ── 積極的休養。体を動かしてもOK</div>`;
+  }
+
+  // Checklist
+  const area = document.getElementById('checklistArea');
+  area.innerHTML = '';
+  const groups = [
+    {label:'食事', color:'yellow', items:food},
+    {label: isTraining?'トレーニング':isCardio?'カーディオ':'アクティブレスト', color:isTraining?'yellow':isCardio?'red':'blue', items:training},
+    {label:'体管理', color:'blue', items:body},
+  ];
+
+  groups.forEach(g => {
+    if(!g.items.length) return;
+    const div = document.createElement('div');
+    div.className = 'check-group';
+    const req = g.items.filter(x=>!x.optional);
+    const chk = req.filter(x=>checked[x.id]).length;
+    div.innerHTML = `<div class="group-header"><span class="group-label ${g.color}">${g.label}</span><span class="group-count">${chk}/${req.length}</span></div>`;
+    g.items.forEach(item => {
+      const isChecked = !!checked[item.id];
+      const cc = item.color==='red'?'red-item':item.color==='blue'?'blue-item':'';
+      const el = document.createElement('div');
+      el.className = `check-item ${cc} ${isChecked?'checked':''} ${item.optional?'optional':''}`;
+      el.innerHTML = `<div class="check-box"><span class="check-mark">✓</span></div><div class="check-text">${item.text}${item.optional?' <span style="font-size:10px;color:var(--muted)">(任意)</span>':''}</div><span class="check-tag tag-${item.tag}">${item.tag.toUpperCase()}</span>`;
+      el.addEventListener('click', () => {
+        const c = getChecked(key);
+        c[item.id] = !c[item.id];
+        saveChecked(key, c);
+        renderToday();
+      });
+      div.appendChild(el);
+    });
+    area.appendChild(div);
+  });
+}
+
+function renderHistory() {
+  const todayKey = new Date().toISOString().slice(0,10);
+  let bestStreak=0, currentStreak=0, totalDays=0, totalPct=0, recordedDays=0, tmp=0;
+  const days = [];
+
+  for(let i=-27;i<=0;i++){
+    const d=getDateForOffset(i);
+    const key=d.toISOString().slice(0,10);
+    const dow=d.getDay();
+    const checked=getChecked(key);
+    const hasAny=Object.keys(checked).length>0;
+    const pct=calcPct(dow,checked);
+    days.push({d,key,dow,pct,hasAny,mm:d.getMonth()+1,dd:d.getDate()});
+  }
+
+  // Streak from end
+  for(let i=days.length-1;i>=0;i--){
+    if(days[i].pct>=70) currentStreak++;
+    else break;
+  }
+  days.forEach(d=>{
+    if(d.pct>=70){tmp++;bestStreak=Math.max(bestStreak,tmp);totalDays++;}
+    else tmp=0;
+    if(d.hasAny){totalPct+=d.pct;recordedDays++;}
+  });
+
+  document.getElementById('statStreak').textContent=currentStreak;
+  document.getElementById('statBestStreak').textContent=bestStreak;
+  document.getElementById('statTotalDays').textContent=totalDays;
+  document.getElementById('statAvgPct').textContent=recordedDays>0?Math.round(totalPct/recordedDays)+'%':'0%';
+
+  const grid=document.getElementById('historyGrid');
+  grid.innerHTML='';
+  days.forEach(({key,dow,pct,hasAny,mm,dd})=>{
+    const el=document.createElement('div');
+    let cls='history-day';
+    if(pct>=100) cls+=' perfect';
+    else if(pct>=70) cls+=' good';
+    else if(pct>0) cls+=' partial';
+    else cls+=' empty';
+    if(key===todayKey) cls+=' today-marker';
+    el.className=cls;
+    el.innerHTML=`<div class="hd-date">${mm}/${dd}</div><div class="hd-pct">${hasAny?pct+'%':'--'}</div><div class="hd-dow">${DAYS_JP[dow]}</div>`;
+    grid.appendChild(el);
+  });
+}
+
+// TABS
+function showTab(id, btn) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='history') renderHistory();
+  if(id==='reminder') renderReminders();
+}
+
+function changeDay(delta) {
+  if(currentDateOffset+delta>0) return;
+  currentDateOffset+=delta;
+  renderToday();
+}
+
+// REMINDERS
+const R_KEYS=['morning','lunch','preworkout','training','protein','sleep'];
+const R_MSGS={
+  morning:'朝食を食べよう！タンパク質20g以上',
+  lunch:'お昼の時間。弁当のタンパク質チェックを',
+  preworkout:'帰宅前にトレ前補食！おにぎり or バナナ',
+  training:'筋トレの日。帰ったらすぐ着替えよう',
+  protein:'トレ後30分以内にプロテインを飲もう',
+  sleep:'就寝前チェック。水2L達成した？',
+};
+let rIntervals={};
+
+function loadReminders(){
+  try{return JSON.parse(localStorage.getItem('sixpac_rem')||'{}');}catch(e){return {};}
+}
+function saveReminders(){
+  const data={};
+  R_KEYS.forEach(k=>{
+    data[k]={time:document.getElementById('time-'+k)?.value||'07:00',on:document.getElementById('toggle-'+k)?.classList.contains('on')||false};
+  });
+  localStorage.setItem('sixpac_rem',JSON.stringify(data));
+  scheduleReminders();
+}
+function toggleReminder(key){
+  document.getElementById('toggle-'+key).classList.toggle('on');
+  saveReminders();
+}
+function renderReminders(){
+  const data=loadReminders();
+  R_KEYS.forEach(k=>{
+    const s=data[k];
+    if(!s) return;
+    const t=document.getElementById('time-'+k);
+    const g=document.getElementById('toggle-'+k);
+    if(t) t.value=s.time;
+    if(g) g.classList.toggle('on',!!s.on);
+  });
+  updateNotifStatus();
+}
+function scheduleReminders(){
+  Object.values(rIntervals).forEach(id=>clearInterval(id));
+  rIntervals={};
+  if(typeof Notification==='undefined'||Notification.permission!=='granted') return;
+  const data=loadReminders();
+  R_KEYS.forEach(key=>{
+    const cfg=data[key];
+    if(!cfg||!cfg.on) return;
+    const [hh,mm]=cfg.time.split(':').map(Number);
+    rIntervals[key]=setInterval(()=>{
+      const now=new Date();
+      if(now.getHours()===hh&&now.getMinutes()===mm){
+        new Notification('6PAC CHECK 💪',{body:R_MSGS[key],icon:'./icon-192.png',badge:'./icon-192.png',vibrate:[200,100,200]});
+      }
+    },60000);
+  });
+}
+async function requestNotification(){
+  if(!('Notification' in window)){
+    document.getElementById('notifStatus').textContent='⚠ このブラウザは通知非対応です';
+    return;
+  }
+  const perm=await Notification.requestPermission();
+  updateNotifStatus();
+  if(perm==='granted'){
+    scheduleReminders();
+    new Notification('6PAC CHECK 💪',{body:'リマインダーが有効になりました！',icon:'./icon-192.png'});
+  }
+}
+function updateNotifStatus(){
+  const el=document.getElementById('notifStatus');
+  const btn=document.getElementById('notifBtn');
+  if(!('Notification' in window)){el.textContent='⚠ このブラウザは通知非対応です';return;}
+  if(Notification.permission==='granted'){
+    el.textContent='✓ 通知が許可されています。ONにした項目は設定時刻に通知されます';
+    el.style.color='#7dff00';
+    if(btn) btn.style.display='none';
+  } else if(Notification.permission==='denied'){
+    el.textContent='✗ 通知がブロックされています。ブラウザの設定から許可してください';
+    el.style.color='var(--accent2)';
+  } else {
+    el.textContent='▷ 下のボタンをタップして通知を許可してください';
+  }
+}
+
+// SERVICE WORKER
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js').then(()=>{
+      console.log('SW registered');
+    }).catch(e=>console.log('SW error:',e));
+  });
+}
+
+// INIT
+renderToday();
+renderReminders();
+scheduleReminders();
+</script>
+</body>
+</html>
